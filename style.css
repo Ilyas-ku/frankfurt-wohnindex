@@ -92,8 +92,7 @@ button.i[aria-expanded="true"] { background: var(--text); color: #111; }
 #legend .sw.dash { background: none; border: 2px dashed #ff5c5c; box-sizing: border-box; }
 details.sub { margin: 5px 0 2px; font-size: 12px; } details.sub summary { cursor: pointer; color: var(--muted); }
 details.sub summary:hover { color: var(--text); } details.sub .chips { margin: 6px 0 2px; font-size: 13px; } details.sub .chips label { white-space: normal; }
-/* quiet on purpose: the colours of the score come first (user 2026-12-23) */
-.lm i { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #d3d7de; border: 1px solid rgba(20,22,27,.7); box-sizing: border-box; }
-.lm span { position: absolute; left: 0; top: 0; height: 18px; line-height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: 4px; white-space: nowrap;
-  font-size: 11px; font-weight: 400; color: #d3d7de; background: rgba(20,22,27,.45); }
+/* quiet on purpose: plain text like the names of the base map, the colours of the score come first (user 2026-12-23) */
+.lm span { position: absolute; left: 0; top: 0; height: 14px; line-height: 14px; padding: 0 3px; box-sizing: border-box; white-space: nowrap;
+  font-size: 11px; font-weight: 400; color: rgba(232,235,240,.7); text-shadow: 0 0 2px rgba(20,22,27,.6), 0 0 4px rgba(20,22,27,.4); }
 .lm span.st { font-style: italic; }
