@@ -7,7 +7,8 @@ const CAT_RE = /^osm_\d\d$/, SCH_RE = /^(sch_[a-z0-9]+|kita)$/;
 const SM_RE = /^sm_[a-z]+$/;
 
 export const DEFAULT = Object.freeze({
-  mode: "pt", w: { sm: 20, tr: 30, so: 15, pa: 20, no: 15, si: 20, ed: 0 }, sm: ["sm_any"], sch: ["kita", "sch_grund"], cats: {}, places: [],
+  // so (SGB II) is off unless someone switches it on (user 2026-12-23)
+  mode: "pt", w: { sm: 20, tr: 30, so: 0, pa: 20, no: 15, si: 20, ed: 0 }, sm: ["sm_any"], sch: ["kita", "sch_grund"], cats: {}, places: [],
   budget: null, lang: "de", view: "score", overlay: false,
 });
 

@@ -2,7 +2,7 @@
 // (getState) and hands it to onChange(next, rerender).
 import { catLabel } from "./i18n.js";
 import { PRESETS, applyPreset, presetOf, LEVELS, levelOf } from "./presets.js";
-import { infoText } from "./info.js";
+import { infoText, infoLink } from "./info.js";
 import { MODES, DEFAULT } from "./state.js";
 import { legendHtml } from "./overlay.js";
 
@@ -28,7 +28,8 @@ function el(tag, attrs = {}, ...kids) {
 const openInfo = new Set();
 function info(id, label, state, t) {
   const pid = `info-${id.replace(":", "-")}`;
-  const text = el("p", { class: "info", id: pid, hidden: !openInfo.has(id), text: infoText(id, state, t) });
+  const text = el("p", { class: "info", id: pid, hidden: !openInfo.has(id), text: infoText(id, state, t) }), link = infoLink(id, t);
+  if (link) text.append(" ", el("a", { href: link.href, target: "_blank", rel: "noopener", text: link.text }));
   const btn = el("button", { class: "i", type: "button", text: "i", "aria-label": `${t("i_open")}: ${label}`, "aria-controls": pid,
     "aria-expanded": String(openInfo.has(id)), on: { click: () => {
       openInfo.has(id) ? openInfo.delete(id) : openInfo.add(id);
@@ -77,6 +78,7 @@ export function render(root, getState, meta, t, onChange, opts) {
     el("div", { class: "seg presets" },
       ...Object.keys(PRESETS).map(name => el("button", { class: "small-btn",
         text: t(`p_${name}`), "aria-pressed": String(presetOf(state) === name), on: { click: () => edit(s => { Object.assign(s, applyPreset(s, name)); }) } }))),
+    state.w.si > 0 ? el("p", { class: "note mark", text: t("si_note") }) : null,
     fineBox(state, meta, t, edit, head));
 
   const b = state.budget || { kind: "off" };
@@ -113,7 +115,7 @@ function fineBox(state, meta, t, edit, head) {
     sm: () => choice("sm", t("pickChains"), CHAINS, state.sm, lang, toggle("sm", "sm_any", ["sm_any"]), t("chainsHint"), t("chainsAll")),
     ed: () => choice("ed", t("pickTypes"), SCHOOL, state.sch, lang, toggle("sch", null, [...DEFAULT.sch])),
   };
-  const hint = { so: t("c_so_hint"), si: t("c_si_hint"), tr: t(`c_tr_hint_${state.mode}`) };
+  const hint = { tr: t(`c_tr_hint_${state.mode}`) };
   fine.append(...W5.map(k => importance(k, t(`c_${k}`), state, state.w[k], v => edit(s => { s.w[k] = v; }), t, hint[k] || null, more[k] ? more[k]() : null)));
   if (state.places.length) fine.append(importance("tp", t("c_tp"), state, state.w.tp, v => edit(s => { s.w.tp = v; }), t));
   const catSet = k => v => edit(s => { if (v === 0) delete s.cats[k]; else s.cats[k] = v; });

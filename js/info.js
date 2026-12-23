@@ -7,6 +7,10 @@ function minutes([a, b], speed, way, t) {
   return t("i_minutes").replace("{a}", Math.round(a / speed)).replace("{b}", Math.round(b / speed)).replaceAll("{way}", t(way));
 }
 
+const MIETSPIEGEL = "https://frankfurt.de/-/media/frankfurtde/service-und-rathaus/verwaltung/aemter-und-institutionen/amt-fuer-wohnungswesen/pdf/64_s1/64_s1_frankfurter_mietspiegel_2026_dokumentation.pdf";
+// a source shown as a link below the explanation, or null
+export const infoLink = (id, t) => (id === "so" ? { href: MIETSPIEGEL, text: t("i_so_link") } : null);
+
 export function infoText(id, state, t) {
   const byBike = nearBy(state.mode) === THRESHOLDS.bike;
   const reach = th => minutes(th, byBike ? BIKE : WALK, byBike ? "i_bike" : "i_walk", t);

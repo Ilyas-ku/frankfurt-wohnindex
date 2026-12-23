@@ -99,15 +99,35 @@ export function budgetMask(cols, budget) {
 // for the top list: "maybe" does not count as within budget
 export const strictMask = mask => (mask ? mask.map(m => (m === 3 ? 0 : m)) : null);
 
+// typical rent per district: the rent zone most of its cells lie in; null = no rent known
+export function unitRents(unit, rentZone, zones, nUnits) {
+  const cnt = Array.from({ length: nUnits }, () => new Map());
+  for (let i = 0; i < unit.length; i++) if (!Number.isNaN(rentZone[i])) cnt[unit[i]].set(rentZone[i], (cnt[unit[i]].get(rentZone[i]) || 0) + 1);
+  return cnt.map(m => {
+    const z = m.size ? zones[[...m].reduce((a, b) => (b[1] > a[1] ? b : a))[0]] : null;
+    return z && z.typ ? z : null;
+  });
+}
+
+export const budgetLimit = b => (b && b.kind === "rent" && +b.eurMonth > 0 && +b.m2 > 0 ? b.eurMonth / b.m2 : null);
+
+// The list next to the map. With a budget only districts whose typical rent fits: a few cheap cells in an
+// expensive district are no reason to recommend it (user 2026-12-23).
+export function topDistricts(total, cols, units, rents, budget, k = 5) {
+  const limit = budgetLimit(budget), mask = strictMask(budgetMask(cols, budget));
+  const fits = limit === null ? null : j => rents[j] !== null && rents[j].typ <= limit;
+  return topUnits(total, cols.unit, mask, units, k, 20, fits).map(u => ({ ...u, rent: rents[u.index] }));
+}
+
 // units ranked by mean score over cells that pass the budget filter (mask 0 = over budget)
-export function topUnits(total, unit, mask, units, k = 10, minCells = 20) {
+export function topUnits(total, unit, mask, units, k = 10, minCells = 20, fits = null) {
   const sum = new Float64Array(units.length), cnt = new Uint32Array(units.length);
   for (let i = 0; i < total.length; i++) {
     if (Number.isNaN(total[i]) || (mask && mask[i] === 0)) continue;
     sum[unit[i]] += total[i]; cnt[unit[i]]++;
   }
   return units.map((u, j) => ({ ...u, index: j, mean: cnt[j] ? sum[j] / cnt[j] : NaN, cells: cnt[j] }))
-    .filter(u => u.cells >= minCells).sort((a, b) => b.mean - a.mean).slice(0, k);
+    .filter(u => u.cells >= minCells && (!fits || fits(u.index))).sort((a, b) => b.mean - a.mean).slice(0, k);
 }
 
 // mean score per district (unit); NaN cells and cells over budget do not count

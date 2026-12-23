@@ -1,12 +1,12 @@
 import { load } from "./colstore.js";
-import { score, budgetMask, strictMask, components, topUnits, unitMeans, unitReasons } from "./scoring.js";
+import { score, budgetMask, strictMask, components, topDistricts, budgetLimit, unitRents, unitMeans, unitReasons } from "./scoring.js";
 import { decode, sanitize, writeUrl } from "./state.js";
 import { makeT, catLabel } from "./i18n.js";
 import { makeCellLayer, legendGradient, scoreColor, timeColor, modeColor, MODE_COLORS, TIME_MAX, scoreClass, classColor, quintileBreaks } from "./celllayer.js";
 import { render, esc } from "./ui.js";
 import { addOverlay } from "./overlay.js";
 import { addLandmarks } from "./landmarks.js";
-import { verdictLists, plainLine, rentLine } from "./card.js";
+import { verdictLists, plainLine, rentLine, typicalRent } from "./card.js";
 import { sheetTop, snapSheet, nextSheet, focusY } from "./sheet.js";
 import { compute as computePlaces, cancel as cancelPlaces, workerClient, CAP_MIN } from "./places.js";
 import { createTransit } from "./transit.js";
@@ -20,7 +20,7 @@ let t = makeT(state.lang);
 let store, cols, meta, layer, last = null, overlayLayer = null, frame = 0;
 const placeLayer = L.layerGroup(), rankLayer = L.layerGroup(), safetyLayer = L.layerGroup();
 const DISTRICT_ZOOM = 13;          // below: one colour per district, from here on: 100 m cells
-let centroid = null;
+let centroid = null, rents = null;
 
 const map = L.map("map", { zoomControl: false, minZoom: 9, maxZoom: 16, preferCanvas: true });
 L.control.zoom({ position: "topright" }).addTo(map);
@@ -40,12 +40,12 @@ const drawLandmarks = addLandmarks(map, L, () => state.lang);
 
 function texts() {
   document.documentElement.lang = state.lang;
-  $("title").textContent = t("title");
+  $("panel").setAttribute("aria-label", t("ariaPanel")); $("grab").setAttribute("aria-label", t("ariaGrab"));
+  document.title = $("title").textContent = t("title");
   $("sub").textContent = t("sub");
   $("toph").textContent = t("top");
-  $("tophint").textContent = t("topHint");
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
-  $("sources").innerHTML = `${t("sources")}: Zensus 2022 (dl-de/by-2-0) · © OpenStreetMap contributors (ODbL) · DELFI / gtfs.de (CC BY-SA 4.0) · © HLNUG · BORIS Hessen · Statistik der Bundesagentur für Arbeit · Stadt Frankfurt am Main · Polizeipräsidium Frankfurt, PKS-Jahrbuch 2025 · Basemap © Esri.<br>${t("hlnugNote")}<br><a href="https://www.frankfurt-main.ihk.de/blueprint/servlet/resource/blob/7009608/4a09b0096d28c8ab5a9c9019ca80ee1a/wohnungsmarktbericht-2025-2026-data.pdf" target="_blank" rel="noopener">${t("ihkNote")}</a><br>${t("railGap")}.<br>Stand: ${esc(meta ? meta.built : "")}`;
+  $("sources").innerHTML = `${t("sources")}: Zensus 2022, Stadt Frankfurt am Main (<a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>) · © OpenStreetMap contributors (ODbL) · DELFI / gtfs.de (CC BY 4.0) · © HLNUG · BORIS Hessen · Statistik der Bundesagentur für Arbeit · Polizeipräsidium Frankfurt, PKS-Jahrbuch 2025 · Basemap © Esri. ${t("changed")}<br>${t("hlnugNote")}<br><a href="https://www.frankfurt-main.ihk.de/blueprint/servlet/resource/blob/7009608/4a09b0096d28c8ab5a9c9019ca80ee1a/wohnungsmarktbericht-2025-2026-data.pdf" target="_blank" rel="noopener">${t("ihkNote")}</a><br>${t("railGap")}.<br>${t("asOf")}: ${esc(meta ? meta.built : "")}`;
 }
 
 function update(next, rerender = false) {
@@ -69,13 +69,17 @@ function refresh() {
   const none = !res.total.some(v => !Number.isNaN(v));
   $("banner").hidden = !none;
   $("banner").innerHTML = none ? `<b>${t("noScore")}</b> · ${t("noScoreHint")}` : "";
-  const top = none ? [] : topUnits(res.total, cols.unit, strictMask(mask), meta.units, 5);
+  const top = none ? [] : topDistricts(res.total, cols, meta.units, rents, state.budget);
+  const limit = budgetLimit(state.budget);
+  const n2 = v => v.toLocaleString(state.lang === "en" ? "en-GB" : "de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  $("tophint").textContent = limit === null ? t("topHint") : t(top.length ? "topHintBudget" : "topNone").replace("{l}", n2(limit));
   $("toplist").replaceChildren(...top.map(u => {
     const li = document.createElement("li"), why = unitReasons(res.parts, cols.unit, strictMask(mask), u.index);
-    const name = id => esc(partLabel(id));
-    const reasons = [why.plus.length ? `+ ${why.plus.map(name).join(", ")}` : "", why.minus.length ? `− ${why.minus.map(name).join(", ")}` : ""]
+    const name = sign => id => esc(id === "so" ? t(`so_${sign}`) : partLabel(id));
+    const reasons = [why.plus.length ? `+ ${why.plus.map(name("few")).join(", ")}` : "", why.minus.length ? `− ${why.minus.map(name("many")).join(", ")}` : ""]
       .filter(Boolean).join(" · ");
     li.innerHTML = `<span class="tn">${esc(u.name)}</span><span class="v" style="background:${classed(u.mean)}">${u.mean.toFixed(0)}</span>` +
+      (u.rent ? `<div class="why rent">${esc(typicalRent(u.rent, limit === null ? null : state.budget, t, state.lang))}</div>` : "") +
       (reasons ? `<div class="why">${reasons}</div>` : "");
     li.title = `${u.kreis} · ${t("flyHint")}`;
     li.onclick = () => zoomToUnit(u.index);
@@ -114,7 +118,7 @@ function paint() {
   $("legend").innerHTML = `<b>${t("score")}</b> <span class="muted">${t("lg_zoom")}</span>` +
     [4, 3, 2, 1, 0].map(k => `<div><span class="sw" style="background:${classColor(k)}"></span>${t(`cls_${k}`)}</div>`).join("") +
     `<div><span class="sw" style="background:${scoreColor(NaN)}"></span>${t("noData")}</div>` +
-    (state.w.si > 0 ? `<div><span class="sw dash"></span>${t("lg_si")}</div>` : "") +
+    (state.w.si > 0 ? `<div><span class="sw dash"></span>${t("lg_si")}</div><div class="muted scale-note">${t("lg_si_note")}</div>` : "") +
     (mask ? `<div class="muted">${t("outBudget")}: ${state.lang === "en" ? "faded" : "blass"}<br>${t("maybeBudget")}: ${state.lang === "en" ? "half faded" : "halb blass"}</div>` : "") +
     `<div class="muted scale-note">${t("scaleNote")}</div>`;
 }
@@ -280,7 +284,7 @@ function card(i) {
   h += sec(`${t("score")} (${t("card_weight")})`);
   for (const k of components(state)) {
     const label = k.id.startsWith("c:") ? catLabel(meta.categories.find(x => x.key === k.id.slice(2)) || { key: k.id.slice(2) }, L_) : t(`c_${k.id}`);
-    if (k.id === "si" && Number.isNaN(res.parts.si[i])) continue;      // not assessed here
+    if (k.id === "si" && Number.isNaN(res.parts.si[i])) { h += row(label, t("notAssessed")); continue; }
     const u = res.parts[k.id][i], coarse = k.coarse(i, c);
     h += row(`${label} <span class="muted">(${coarse ? k.weight / 2 : k.weight})</span>`, Number.isNaN(u) ? t("noData") : u.toFixed(0));
   }
@@ -300,7 +304,7 @@ function card(i) {
   h += row(t("r_night"), Number.isNaN(c.night_db[i]) ? t("noData") : `${fmtN(c.night_db[i])} dB`);
   h += row(t("r_venue"), fmtN(c.venue_w[i], 1));
   const src = c.sgb2_src[i], coarse = src === 2 || src === 3;
-  h += row(`${t("c_so")} <span class="muted">(${t(`src${src}`)})</span>`, `${fmtN(c.sgb2[i])} ‰${coarse ? ` <span class="flag">${t("coarse")}</span>` : ""}`);
+  h += row(`${t("c_so")} <span class="muted">(${t(`src${src}`)})</span>`, `${fmtN(c.sgb2[i])}${coarse ? ` <span class="flag">${t("coarse")}</span>` : ""}`);
   h += row(t("r_rent"), Number.isNaN(c.rent[i]) ? t("noData") : `${fmtN(c.rent[i], 2)} €/m²${meta.rent_zones[c.rent_zone[i]].src === 1 ? ` <span class="flag">${t("estimated")}</span>` : ""}`);
   h += row(t("r_brw"), Number.isNaN(c.brw[i]) ? t("noData") : `${fmtN(c.brw[i])} €/m²`);
   h += `</table><p class="small muted">${t("railGap")}.</p></details></div>`;
@@ -352,6 +356,7 @@ state = sanitize(state, meta.categories);
 const CellLayer = makeCellLayer(L);
 layer = new CellLayer(cols.lat, cols.lon).addTo(map);
 rankLayer.addTo(map); safetyLayer.addTo(map);
+rents = unitRents(cols.unit, cols.rent_zone, meta.rent_zones, meta.units.length);
 centroid = meta.units.map(() => [0, 0, 0]);
 for (let i = 0; i < store.n; i++) { const c = centroid[cols.unit[i]]; c[0] += cols.lat[i]; c[1] += cols.lon[i]; c[2]++; }
 centroid = centroid.map(([a, b, n]) => (n ? [a / n, b / n] : [0, 0]));

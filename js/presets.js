@@ -7,8 +7,8 @@ export const PRESETS = {
   default: base(),
   // user 2026-12-23: differs from the default only here, both "very important"
   family: { ...base(), w: { ...base().w, si: 35, ed: 35 } },
-  carfree: { ...base(), mode: "pt", w: { sm: 25, tr: 35, so: 10, pa: 15, no: 15, si: 35, ed: 10 } },
-  commuter: { ...base(), mode: "car", w: { sm: 15, tr: 20, so: 10, pa: 10, no: 10, si: 35, ed: 10, tp: 35 } },
+  carfree: { ...base(), mode: "pt", w: { sm: 25, tr: 35, so: 0, pa: 15, no: 15, si: 35, ed: 10 } },
+  commuter: { ...base(), mode: "car", w: { sm: 15, tr: 20, so: 0, pa: 10, no: 10, si: 35, ed: 10, tp: 35 } },
 };
 
 // a preset sets mode, weights, chains and categories; the trips weight survives when the preset has none

@@ -19,6 +19,7 @@ input[type=range] { width: 100%; accent-color: var(--accent2); background: none;
 input[type=number] { width: 90px; padding: 4px 6px; } select { padding: 5px; width: 100%; }
 .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; } .chips label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.note.mark { color: #e4e7ec; border-left: 3px solid #ff5c5c; padding-left: 8px; margin: 8px 0; }   /* what the safety item does not say */
 .budget { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 #toplist { margin: 0; padding-left: 22px; } #toplist li { cursor: pointer; padding: 2px 0; }
 #toplist li:hover { color: var(--accent); } #toplist .v { float: right; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -62,6 +63,8 @@ input[type=number] { width: 90px; padding: 4px 6px; } select { padding: 5px; wid
 #toplist li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 #toplist .tn { font-weight: 600; } #toplist .v { color: #111; border-radius: 4px; padding: 0 6px; font-weight: 600; }
 #toplist .why { font-size: 12px; color: var(--muted); }
+#toplist .why.rent { color: #e4e7ec; }
+.info a { color: inherit; }
 #topbox { margin-top: 8px; }
 .imp { margin: 8px 0; } .imp-l { margin-bottom: 3px; }
 .seg.lvl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; } .seg.lvl button { padding: 4px 2px; font-size: 12px; }
@@ -78,7 +81,7 @@ button.i[aria-expanded="true"] { background: var(--text); color: #111; }
 .info { font-size: 13px; line-height: 1.45; margin: 4px 0 6px; padding: 8px 10px; background: #262a33; border-left: 3px solid var(--accent2); border-radius: 4px; }
 .rank { background: #fde725; color: #111; border: 2px solid #111; border-radius: 50%; font-weight: 700; font-size: 12px;
   display: flex; align-items: center; justify-content: center; }
-#legend .scale-note { max-width: 210px; margin-top: 4px; }
+#legend .scale-note { max-width: 330px; margin-top: 4px; }
 .cell-card .pc ul { margin: 2px 0 8px; padding-left: 18px; } .cell-card .pro li::marker { content: "+  "; color: #1b7f3b; font-weight: 700; }
 .cell-card .con li::marker { content: "−  "; color: #b35c00; font-weight: 700; }
 .cell-card details summary { cursor: pointer; color: #444; font-size: 12px; margin-top: 4px; }

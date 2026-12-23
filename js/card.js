@@ -57,6 +57,15 @@ export function shortZone(name, t) {
   return p.length > 2 ? `${p[0]}, ${p[1]} ${t("andOthers")}` : name;
 }
 
+// top list: typical rent of a district per m2 and, with a budget, for the chosen size
+export function typicalRent(zone, budget, t, lang) {
+  if (!zone) return "";
+  const n = (v, d) => v.toLocaleString(lang === "en" ? "en-GB" : "de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+  let s = t("topRent").replace("{r}", n(zone.typ, 2));
+  if (budget && +budget.m2 > 0) s += ` · ${t("topRentFor").replace("{m}", n(+budget.m2, 0)).replace("{e}", n(Math.round(zone.typ * budget.m2 / 10) * 10, 0))}`;
+  return zone.src === 1 ? `${s} (${t("estimated")})` : s;
+}
+
 // new-contract rent for a cell; zone = entry of cells.json rent_zones (src 0 = IHK value, 1 = share of a comparable place)
 export function rentLine(value, zone, t, lang) {
   if (Number.isNaN(value) || !zone || zone.typ === null) return null;
