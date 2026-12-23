@@ -49,7 +49,7 @@ input[type=number] { width: 90px; padding: 4px 6px; } select { padding: 5px; wid
   #grab span { width: 44px; height: 5px; border-radius: 3px; background: #4a505c; }
   #map { inset: 0; }
   #banner { left: 50%; transform: translateX(-50%); }
-  #legend { min-width: 0; right: 8px; top: 60px; bottom: auto; font-size: 11px; }
+  #legend { min-width: 0; max-width: 225px; right: 54px; top: 10px; bottom: auto; font-size: 11px; }   /* left of the zoom buttons */
   #legend .scale-note { display: none; }
 }
 }
@@ -92,3 +92,7 @@ button.i[aria-expanded="true"] { background: var(--text); color: #111; }
 #legend .sw.dash { background: none; border: 2px dashed #ff5c5c; box-sizing: border-box; }
 details.sub { margin: 5px 0 2px; font-size: 12px; } details.sub summary { cursor: pointer; color: var(--muted); }
 details.sub summary:hover { color: var(--text); } details.sub .chips { margin: 6px 0 2px; font-size: 13px; } details.sub .chips label { white-space: normal; }
+.lm i { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; border: 2px solid #14161b; box-sizing: border-box; }
+.lm span { position: absolute; left: 0; top: 0; height: 18px; line-height: 18px; padding: 0 6px; box-sizing: border-box; border-radius: 4px; white-space: nowrap;
+  font-size: 11px; font-weight: 600; color: #fff; background: rgba(20,22,27,.78); }
+.lm span.st { font-style: italic; font-weight: 600; color: #dfe3ea; }

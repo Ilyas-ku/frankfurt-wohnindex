@@ -5,6 +5,7 @@ import { makeT, catLabel } from "./i18n.js";
 import { makeCellLayer, legendGradient, scoreColor, timeColor, modeColor, MODE_COLORS, TIME_MAX, scoreClass, classColor, quintileBreaks } from "./celllayer.js";
 import { render, esc } from "./ui.js";
 import { addOverlay } from "./overlay.js";
+import { addLandmarks } from "./landmarks.js";
 import { verdictLists, plainLine, rentLine } from "./card.js";
 import { sheetTop, snapSheet, nextSheet } from "./sheet.js";
 import { compute as computePlaces, cancel as cancelPlaces, workerClient, CAP_MIN } from "./places.js";
@@ -28,6 +29,7 @@ L.tileLayer(ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
   maxZoom: 16 }).addTo(map);
 L.tileLayer(ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "shadowPane", opacity: .9 }).addTo(map);
 map.setView([50.11, 8.68], innerWidth <= 720 ? 10 : 11);
+const drawLandmarks = addLandmarks(map, L, () => state.lang);
 
 function texts() {
   document.documentElement.lang = state.lang;
@@ -42,7 +44,7 @@ function texts() {
 function update(next, rerender = false) {
   const langChanged = next.lang !== state.lang;
   state = next;
-  if (langChanged) { t = makeT(state.lang); texts(); }
+  if (langChanged) { t = makeT(state.lang); texts(); drawLandmarks(); }
   const key = JSON.stringify(state.places);
   if (key !== places.key) { places.key = key; runPlaces(); }
   if (rerender || langChanged) drawPanel();
@@ -102,10 +104,10 @@ function paint() {
   } else breaks = quintileBreaks(values, mask, inView) || quintileBreaks(values, mask);
   last.breaks = breaks;
   layer.setData(values, alpha, s => classColor(scoreClass(s, breaks)));
-  $("legend").innerHTML = `<b>${t("score")}</b>` +
+  $("legend").innerHTML = `<b>${t("score")}</b> <span class="muted">${t("lg_zoom")}</span>` +
     [4, 3, 2, 1, 0].map(k => `<div><span class="sw" style="background:${classColor(k)}"></span>${t(`cls_${k}`)}</div>`).join("") +
     `<div><span class="sw" style="background:${scoreColor(NaN)}"></span>${t("noData")}</div>` +
-    (state.w.si > 0 ? `<div><span class="sw dash"></span>${t("c_si")}: Hauptbahnhof</div>` : "") +
+    (state.w.si > 0 ? `<div><span class="sw dash"></span>${t("lg_si")}</div>` : "") +
     (mask ? `<div class="muted">${t("outBudget")}: ${state.lang === "en" ? "faded" : "blass"}<br>${t("maybeBudget")}: ${state.lang === "en" ? "half faded" : "halb blass"}</div>` : "") +
     `<div class="muted scale-note">${t("scaleNote")}</div>`;
 }
