@@ -5,6 +5,7 @@ import { makeT, catLabel } from "./i18n.js";
 import { makeCellLayer, legendGradient, scoreColor, timeColor, modeColor, MODE_COLORS, TIME_MAX, scoreClass, classColor, quintileBreaks } from "./celllayer.js";
 import { render, esc } from "./ui.js";
 import { addOverlay } from "./overlay.js";
+import { addBasemap, BOUNDS } from "./basemap.js";
 import { addLandmarks } from "./landmarks.js";
 import { verdictLists, plainLine, rentLine, typicalRent } from "./card.js";
 import { sheetTop, snapSheet, nextSheet, focusY } from "./sheet.js";
@@ -13,7 +14,6 @@ import { createTransit } from "./transit.js";
 
 const $ = id => document.getElementById(id);
 const DATA = new URL("../data", import.meta.url).href;
-const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
 
 let state = decode(location.search);
 let t = makeT(state.lang);
@@ -22,12 +22,9 @@ const placeLayer = L.layerGroup(), rankLayer = L.layerGroup(), safetyLayer = L.l
 const DISTRICT_ZOOM = 13;          // below: one colour per district, from here on: 100 m cells
 let centroid = null, rents = null;
 
-const map = L.map("map", { zoomControl: false, minZoom: 9, maxZoom: 16, preferCanvas: true });
+const map = L.map("map", { zoomControl: false, minZoom: 9, maxZoom: 16, preferCanvas: true, maxBounds: BOUNDS });
 L.control.zoom({ position: "topright" }).addTo(map);
-L.tileLayer(ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-  attribution: 'Basemap © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  maxZoom: 16 }).addTo(map);
-L.tileLayer(ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "shadowPane", opacity: .9 }).addTo(map);
+addBasemap(map, L, protomapsL);
 const phone = () => innerWidth <= 720;
 // like setView, but on a phone the point is not hidden behind the panel
 function centerOn(latlng, zoom) {
@@ -45,7 +42,7 @@ function texts() {
   $("sub").textContent = t("sub");
   $("toph").textContent = t("top");
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
-  $("sources").innerHTML = `${t("sources")}: Zensus 2022, Stadt Frankfurt am Main (<a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>) · © OpenStreetMap contributors (ODbL) · DELFI / gtfs.de (CC BY 4.0) · © HLNUG · BORIS Hessen · Statistik der Bundesagentur für Arbeit · Polizeipräsidium Frankfurt, PKS-Jahrbuch 2025 · Basemap © Esri. ${t("changed")}<br>${t("hlnugNote")}<br><a href="https://www.frankfurt-main.ihk.de/blueprint/servlet/resource/blob/7009608/4a09b0096d28c8ab5a9c9019ca80ee1a/wohnungsmarktbericht-2025-2026-data.pdf" target="_blank" rel="noopener">${t("ihkNote")}</a><br>${t("railGap")}.<br>${t("asOf")}: ${esc(meta ? meta.built : "")}`;
+  $("sources").innerHTML = `${t("sources")}: Zensus 2022, Stadt Frankfurt am Main (<a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noopener">dl-de/by-2-0</a>) · © OpenStreetMap contributors (ODbL) · DELFI / gtfs.de (CC BY 4.0) · © HLNUG · BORIS Hessen · Statistik der Bundesagentur für Arbeit · Polizeipräsidium Frankfurt, PKS-Jahrbuch 2025 · Protomaps. ${t("changed")}<br>${t("hlnugNote")}<br><a href="https://www.frankfurt-main.ihk.de/blueprint/servlet/resource/blob/7009608/4a09b0096d28c8ab5a9c9019ca80ee1a/wohnungsmarktbericht-2025-2026-data.pdf" target="_blank" rel="noopener">${t("ihkNote")}</a><br>${t("railGap")}.<br>${t("asOf")}: ${esc(meta ? meta.built : "")}`;
 }
 
 function update(next, rerender = false) {

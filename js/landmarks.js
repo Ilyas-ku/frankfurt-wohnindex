@@ -1,18 +1,17 @@
 // Names of well-known places and streets for orientation (user 2026-12-23): at most 20, more of them the closer
 // the zoom, never on top of each other. Positions from OpenStreetMap; "angle" = direction of a street (CSS degrees);
-// "by" = pixels aside, clear of the names on the base map;
-// "to" = last zoom, where the base map names the place itself from the next one on.
+// "by" = pixels aside, clear of the names on the base map (basemap.js).
 export const LANDMARKS = [
-  { id: "airport", from: 11, to: 11, lat: 50.0515, lon: 8.5733, de: "Flughafen", en: "Airport (Flughafen)" },
+  { id: "airport", from: 11, lat: 50.0515, lon: 8.5733, de: "Flughafen", en: "Airport (Flughafen)" },
   { id: "hbf", from: 12, lat: 50.10665, lon: 8.66258, by: [-6, 0], de: "Hauptbahnhof", en: "Hauptbahnhof" },
-  { id: "sued", from: 12, lat: 50.09936, lon: 8.6863, de: "Südbahnhof", en: "Südbahnhof" },
+  { id: "sued", from: 12, lat: 50.09936, lon: 8.6863, by: [0, 14], de: "Südbahnhof", en: "Südbahnhof" },
   { id: "cbd", from: 13, lat: 50.1121, lon: 8.6718, by: [-18, 0], de: "Bankenviertel (CBD)", en: "CBD" },
   { id: "europa", from: 12, lat: 50.10798, lon: 8.63285, by: [0, -12], de: "Europaviertel", en: "Europaviertel" },
   { id: "stadium", from: 14, lat: 50.06859, lon: 8.64542, de: "Stadion", en: "Stadium" },
   { id: "dom", from: 13, lat: 50.11067, lon: 8.68535, by: [0, 18], de: "Kaiserdom", en: "Kaiserdom" },
-  { id: "zeil", from: 14, lat: 50.11478, lon: 8.68484, angle: -7, de: "Zeil", en: "Zeil" },
+  { id: "zeil", from: 14, lat: 50.1152, lon: 8.6885, angle: -7, de: "Zeil", en: "Zeil" },
   { id: "uas", from: 13, lat: 50.13059, lon: 8.69249, de: "Campus Frankfurt UAS", en: "Frankfurt UAS campus" },
-  { id: "goethe", from: 13, lat: 50.12725, lon: 8.66728, de: "Goethe-Uni Westend", en: "Goethe University" },
+  { id: "goethe", from: 13, lat: 50.12725, lon: 8.66728, by: [0, -10], de: "Goethe-Uni Westend", en: "Goethe University" },
   { id: "messe", from: 13, lat: 50.11159, lon: 8.64457, de: "Messe", en: "Trade fair (Messe)" },
   { id: "ecb", from: 14, lat: 50.10893, lon: 8.70319, de: "EZB", en: "ECB" },
   { id: "mainzer", from: 14, lat: 50.10292, lon: 8.64243, angle: -12, de: "Mainzer Landstraße", en: "Mainzer Landstraße" },
@@ -31,7 +30,7 @@ const GAP = 4;
 export function placeLabels(list, zoom, lang, project, measure) {
   const out = [];
   for (const l of [...list].sort((a, b) => a.from - b.from)) {
-    if (zoom < l.from || zoom > (l.to ?? 99)) continue;
+    if (zoom < l.from) continue;
     const p = project(l.lat, l.lon, zoom), w = Math.ceil(measure(l[lang])) + 2 * PAD;
     let spots;
     if (l.angle !== undefined) {
