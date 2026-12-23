@@ -7,7 +7,7 @@ import { render, esc } from "./ui.js";
 import { addOverlay } from "./overlay.js";
 import { addLandmarks } from "./landmarks.js";
 import { verdictLists, plainLine, rentLine } from "./card.js";
-import { sheetTop, snapSheet, nextSheet } from "./sheet.js";
+import { sheetTop, snapSheet, nextSheet, focusY } from "./sheet.js";
 import { compute as computePlaces, cancel as cancelPlaces, workerClient, CAP_MIN } from "./places.js";
 import { createTransit } from "./transit.js";
 
@@ -28,7 +28,14 @@ L.tileLayer(ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
   attribution: 'Basemap © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   maxZoom: 16 }).addTo(map);
 L.tileLayer(ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "shadowPane", opacity: .9 }).addTo(map);
-map.setView([50.11, 8.68], innerWidth <= 720 ? 10 : 11);
+const phone = () => innerWidth <= 720;
+// like setView, but on a phone the point is not hidden behind the panel
+function centerOn(latlng, zoom) {
+  const p = map.project(latlng, zoom);
+  if (phone()) p.y += map.getSize().y / 2 - focusY(innerHeight);
+  map.setView(map.unproject(p, zoom), zoom);
+}
+centerOn([50.11, 8.68], phone() ? 10 : 11);
 const drawLandmarks = addLandmarks(map, L, () => state.lang);
 
 function texts() {
@@ -149,7 +156,8 @@ const places = {
     try {
       const res = await (await fetch(url)).json();
       if (!res.length) throw new Error("none");
-      map.setView([+res[0].lat, +res[0].lon], Math.max(map.getZoom(), 12));
+      setSheet("half");
+      centerOn([+res[0].lat, +res[0].lon], Math.max(map.getZoom(), 12));
       addPlace(+res[0].lat, +res[0].lon, res[0].display_name.split(",").slice(0, 2).join(","));
     } catch (e) { places.status.searchMsg = t("notFound"); drawPanel(); }
   },
@@ -310,7 +318,6 @@ map.on("click", e => {
 
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => update({ ...state, lang: b.dataset.lang })));
 // ---------------------------------------------------------------- phone bottom sheet
-const phone = () => innerWidth <= 720;
 function setSheet(pos) {
   if (!phone()) return;
   const p = $("panel");

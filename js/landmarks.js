@@ -8,7 +8,7 @@ export const LANDMARKS = [
   { id: "europa", from: 12, lat: 50.10798, lon: 8.63285, area: true, de: "Europaviertel", en: "Europaviertel" },
   { id: "stadium", from: 12, lat: 50.06859, lon: 8.64542, de: "Stadion", en: "Stadium" },
   { id: "dom", from: 13, lat: 50.11067, lon: 8.68535, de: "Kaiserdom", en: "Kaiserdom" },
-  { id: "zeil", from: 13, lat: 50.11478, lon: 8.68484, angle: -7, de: "Zeil", en: "Zeil" },
+  { id: "zeil", from: 14, lat: 50.11478, lon: 8.68484, angle: -7, de: "Zeil", en: "Zeil" },
   { id: "uas", from: 13, lat: 50.13059, lon: 8.69249, de: "Campus Frankfurt UAS", en: "Frankfurt UAS campus" },
   { id: "goethe", from: 13, lat: 50.12725, lon: 8.66728, de: "Goethe-Uni Westend", en: "Goethe University" },
   { id: "messe", from: 13, lat: 50.11159, lon: 8.64457, area: true, de: "Messe", en: "Trade fair (Messe)" },
@@ -22,7 +22,7 @@ export const LANDMARKS = [
 ];
 
 export const H = 18, PAD = 6;                  // height of a label and its padding left and right, as in style.css
-const DOT = 7, GAP = 3;
+const DOT = 5, GAP = 3;
 
 // Greedy in the order of the list, so a label seen from afar is never pushed out by one that joins later.
 // Places get a dot with the name below, above, right or left of it; areas are named in their middle; street names lie along the street.
@@ -57,7 +57,7 @@ export function addLandmarks(map, L, lang) {
   pane.style.zIndex = 550; pane.style.pointerEvents = "none";        // above the base map names, below pins and cards
   const group = L.layerGroup().addTo(map), ctx = document.createElement("canvas").getContext("2d");
   const draw = () => {
-    ctx.font = `600 11px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.font = `400 11px ${getComputedStyle(document.body).fontFamily}`;
     group.clearLayers();
     for (const s of placeLabels(LANDMARKS, map.getZoom(), lang(), (a, o, z) => map.project([a, o], z), x => ctx.measureText(x).width)) {
       const move = `translate(-50%,-50%) translate(${s.dx}px,${s.dy}px)` + (s.angle === undefined ? "" : ` rotate(${s.angle}deg)`);
