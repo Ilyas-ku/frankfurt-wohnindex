@@ -11,10 +11,12 @@ export function parse(buf) {
   const src = new Uint32Array(buf, o, m); o += 4 * m;
   const t = new Uint16Array(buf, o, m); o += 2 * m + ((4 - ((2 * m) % 4)) % 4);
   const qx = new Uint16Array(buf, o, n); o += 2 * n;
-  const qy = new Uint16Array(buf, o, n);
+  const qy = new Uint16Array(buf, o, n); o += 2 * n;
+  // bit 1: per node, may a place join the road here (no motorway-only nodes); older files: everywhere
+  const access = h[3] & 1 ? new Uint8Array(buf, o, n) : null;
   const x = new Float64Array(n), y = new Float64Array(n);
   for (let i = 0; i < n; i++) { x[i] = X0 + qx[i] * STEP; y[i] = Y0 + qy[i] * STEP; }
-  return { n, m, offsets, src, t, x, y };
+  return { n, m, offsets, src, t, x, y, access };
 }
 
 function index(g) {
@@ -42,7 +44,9 @@ export function nearest(g, x, y) {
     for (let c = Math.max(0, c0 - R); c <= Math.min(G.cols - 1, c0 + R); c++) {
       const k = r * G.cols + c;
       for (let j = G.start[k]; j < G.start[k + 1]; j++) {
-        const i = G.items[j], d = Math.hypot(g.x[i] - x, g.y[i] - y);
+        const i = G.items[j];
+        if (g.access && !g.access[i]) continue;
+        const d = Math.hypot(g.x[i] - x, g.y[i] - y);
         if (d < best.dist) { best.dist = d; best.node = i; }
       }
     }

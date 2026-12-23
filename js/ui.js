@@ -74,7 +74,7 @@ export function render(root, getState, meta, t, onChange, opts) {
     state.mode === "car" ? el("p", { class: "note", text: t("carNote") }) : null);
 
   sec(t("q_important"),
-    el("div", { class: "seg presets" }, el("span", { class: "muted small", text: t("presets") + ":" }),
+    el("div", { class: "seg presets" },
       ...Object.keys(PRESETS).map(name => el("button", { class: "small-btn",
         text: t(`p_${name}`), "aria-pressed": String(presetOf(state) === name), on: { click: () => edit(s => { Object.assign(s, applyPreset(s, name)); }) } }))),
     fineBox(state, meta, t, edit, head));
