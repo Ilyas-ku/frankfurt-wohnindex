@@ -2,12 +2,12 @@
 export const MODES = ["walk", "bike", "pt", "car"];
 export const PLACE_MODES = ["bike", "pt", "car", "best"];
 export const VIEWS = ["score", "time", "mode"];
-const WKEYS = ["sm", "tr", "so", "pa", "no", "si", "tp"];
-const CAT_RE = /^(sch_[a-z0-9]+|kita|osm_\d\d)$/;
+const WKEYS = ["sm", "tr", "so", "pa", "no", "si", "ed", "tp"];
+const CAT_RE = /^osm_\d\d$/, SCH_RE = /^(sch_[a-z0-9]+|kita)$/;
 const SM_RE = /^sm_[a-z]+$/;
 
 export const DEFAULT = Object.freeze({
-  mode: "pt", w: { sm: 20, tr: 30, so: 15, pa: 20, no: 15, si: 35 }, sm: ["sm_any"], cats: {}, places: [],
+  mode: "pt", w: { sm: 20, tr: 30, so: 15, pa: 20, no: 15, si: 35, ed: 10 }, sm: ["sm_any"], sch: ["kita", "sch_grund"], cats: {}, places: [],
   budget: null, lang: "de", view: "score", overlay: false,
 });
 
@@ -20,6 +20,7 @@ export function encode(s) {
   q.set("m", s.mode);
   q.set("w", Object.entries(s.w).map(([k, v]) => `${k}:${v}`).join(","));
   q.set("sm", s.sm.join(","));
+  q.set("e", s.sch.join(","));
   if (Object.keys(s.cats).length) q.set("c", Object.entries(s.cats).map(([k, v]) => `${k}:${v}`).join(","));
   if (s.places.length) q.set("p", s.places.map(p => [p.lat.toFixed(5), p.lon.toFixed(5), p.mode, p.trips, p.time].join(",")).join(";"));
   if (s.budget && s.budget.kind === "rent") q.set("b", `rent:${s.budget.eurMonth}:${s.budget.m2}`);
@@ -50,7 +51,12 @@ export function decode(search) {
   if (w.length) for (const [k, v] of w) s.w[k] = clampW(+v);
   const sm = (q.get("sm") || "").split(",").filter(k => SM_RE.test(k));
   if (sm.length) s.sm = sm;
-  for (const [k, v] of pairs(q.get("c"))) if (CAT_RE.test(k)) s.cats[k] = clampW(+v);
+  const sch = (q.get("e") || "").split(",").filter(k => SCH_RE.test(k));
+  if (sch.length) s.sch = sch;
+  const c = pairs(q.get("c"));
+  for (const [k, v] of c) if (CAT_RE.test(k)) s.cats[k] = clampW(+v);
+  const old = c.filter(([k, v]) => SCH_RE.test(k) && +v > 0);              // links from before the one school item
+  if (old.length && !sch.length) { s.sch = old.map(([k]) => k); s.w.ed = clampW(Math.max(...old.map(([, v]) => +v))); }
   s.places = (q.get("p") || "").split(";").filter(Boolean).map(place).filter(Boolean).slice(0, 2);
   s.budget = budget(q.get("b"));
   if (["de", "en"].includes(q.get("l"))) s.lang = q.get("l");
@@ -66,6 +72,8 @@ export function sanitize(s, categories) {
   out.cats = Object.fromEntries(Object.entries(out.cats).filter(([k]) => keys.has(k)));
   out.sm = out.sm.filter(k => keys.has(k));
   if (!out.sm.length) out.sm = ["sm_any"];
+  out.sch = out.sch.filter(k => keys.has(k));
+  if (!out.sch.length) out.sch = [...DEFAULT.sch];
   return out;
 }
 

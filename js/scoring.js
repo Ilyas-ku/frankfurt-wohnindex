@@ -8,11 +8,15 @@ export function utility(x, at100, at0) {
 
 // nearby thresholds in metres by travel mode (bike: 2-10 min at 15 km/h)
 export const THRESHOLDS = { walk: [300, 1500], bike: [500, 2500] };
+// supermarkets: nothing from 15 min on foot (user 2026-12-23)
+export const SHOP_WALK = [300, 1200];
 // children walk, whatever the travel mode of the adults; full points up to / none from (user 2026-12-23):
 // Kita 5-10 min, primary school 10-20 min, all other schools 15-30 min at 80 m per minute
 const CHILD = { kita: [400, 800], sch_grund: [800, 1600] }, OLDER = [1200, 2400];
 export const childThresholds = k => CHILD[k] || (k.startsWith("sch_") ? OLDER : null);
 export const nearBy = mode => (mode === "bike" || mode === "car" ? THRESHOLDS.bike : THRESHOLDS.walk);
+
+export const shopThresholds = mode => (nearBy(mode) === THRESHOLDS.bike ? THRESHOLDS.bike : SHOP_WALK);
 
 // a missing distance means "farther than 2540 m" (pipeline cut-off) -> 0 points
 export const distUtility = (d, [a, b]) => (Number.isNaN(d) ? 0 : utility(d, a, b));
@@ -26,7 +30,9 @@ export function noiseUtility(venueW, roadDb, airDb) {
   return parts.length ? Math.min(...parts) : NaN;
 }
 
+// how much is within reach with the chosen way of getting around
 function transport(mode, c, i) {
+  if (mode === "walk") return utility(c.ew15_walk[i], 30000, 2000);
   if (mode === "bike") return utility(c.ew15_bike[i], 150000, 10000);
   if (mode === "car") return utility(c.ew15_car[i], 300000, 30000);
   const a = utility(c.deps[i], 60, 0), b = utility(c.ew30_pt[i], 400000, 20000);
@@ -41,12 +47,14 @@ export function components(state) {
   const t = nearBy(state.mode), w = state.w || {}, out = [];
   const chains = state.sm && state.sm.length ? state.sm : ["sm_any"];
   const add = (id, weight, value, coarse = () => false) => { if (weight > 0) out.push({ id, weight, value, coarse }); };
-  add("sm", w.sm || 0, (i, c) => Math.max(...chains.map(k => distUtility(c[`d_${k}`] ? c[`d_${k}`][i] : NaN, t))));
+  add("sm", w.sm || 0, (i, c) => Math.max(...chains.map(k => distUtility(c[`d_${k}`] ? c[`d_${k}`][i] : NaN, shopThresholds(state.mode)))));
   add("tr", w.tr || 0, (i, c) => transport(state.mode, c, i));
   add("so", w.so || 0, (i, c) => utility(c.sgb2[i], 20, 150), (i, c) => c.sgb2_src[i] === 2 || c.sgb2_src[i] === 3);
   add("pa", w.pa || 0, (i, c) => parkUtility(c.d_green[i], c.green_ha[i]));
   add("no", w.no || 0, (i, c) => noiseUtility(c.venue_w[i], c.road_db[i], c.air_db[i]));
-  for (const [k, wk] of Object.entries(state.cats || {})) add(`c:${k}`, wk, (i, c) => distUtility(c[`d_${k}`][i], childThresholds(k) || t));
+  const sch = state.sch || [];
+  if (sch.length) add("ed", w.ed || 0, (i, c) => sch.reduce((s, k) => s + distUtility(c[`d_${k}`][i], childThresholds(k)), 0) / sch.length);
+  for (const [k, wk] of Object.entries(state.cats || {})) add(`c:${k}`, wk, (i, c) => distUtility(c[`d_${k}`][i], t));
   // safety: 0 inside the station area, not assessed elsewhere (NaN drops out, so no place is called "safe")
   if (out.length && w.si > 0) add("si", w.si * SAFETY_FACTOR, (i, c) => (c.si && c.si[i] === 1 ? 0 : NaN));
   if (state.places && state.places.length) add("tp", w.tp || 0, (i, c, x) => (x.tripMeanMin ? utility(x.tripMeanMin[i], 15, 60) : NaN));

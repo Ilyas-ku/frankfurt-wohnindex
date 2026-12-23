@@ -1,5 +1,5 @@
 // The short texts behind the "i" buttons. Minutes are computed from the thresholds the score uses.
-import { THRESHOLDS, childThresholds, nearBy } from "./scoring.js";
+import { THRESHOLDS, shopThresholds, childThresholds, nearBy } from "./scoring.js";
 
 const WALK = 80, BIKE = 250;            // metres per minute: about 5 and 15 km/h
 
@@ -8,14 +8,14 @@ function minutes([a, b], speed, way, t) {
 }
 
 export function infoText(id, state, t) {
-  const near = nearBy(state.mode), byBike = near === THRESHOLDS.bike;
-  const usual = minutes(near, byBike ? BIKE : WALK, byBike ? "i_bike" : "i_walk", t);
-  if (id === "sm") return `${t("i_sm")} ${usual}`;
-  if (id === "tr") return t(state.mode === "bike" || state.mode === "car" ? `i_tr_${state.mode}` : "i_tr_pt");
-  if (id.startsWith("c:")) {
-    const k = id.slice(2), child = childThresholds(k);
-    if (!child) return `${t("i_cat")} ${usual}`;
-    return `${t(k === "kita" ? "i_kita" : "i_school")} ${minutes(child, WALK, "i_walk", t)} ${t(k === "kita" ? "i_kita2" : "i_school2")}`;
+  const byBike = nearBy(state.mode) === THRESHOLDS.bike;
+  const reach = th => minutes(th, byBike ? BIKE : WALK, byBike ? "i_bike" : "i_walk", t);
+  if (id === "sm") return `${t("i_sm")} ${reach(shopThresholds(state.mode))}`;
+  if (id === "tr") return t(`i_tr_${state.mode}`);
+  if (id === "ed") {
+    const range = k => childThresholds(k).map(m => Math.round(m / WALK)).join("–");
+    return t("i_ed").replace("{k}", range("kita")).replace("{g}", range("sch_grund")).replace("{o}", range("sch_sek1"));
   }
+  if (id.startsWith("c:")) return `${t("i_cat")} ${reach(nearBy(state.mode))}`;
   return t(`i_${id}`);
 }

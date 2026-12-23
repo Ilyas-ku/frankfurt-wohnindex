@@ -3,13 +3,13 @@
 import { catLabel } from "./i18n.js";
 import { PRESETS, applyPreset, presetOf, LEVELS, levelOf } from "./presets.js";
 import { infoText } from "./info.js";
-import { MODES } from "./state.js";
+import { MODES, DEFAULT } from "./state.js";
 import { legendHtml } from "./overlay.js";
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
-const W5 = ["sm", "tr", "so", "pa", "no", "si"];
-const SCHOOL = ["sch_grund", "sch_gym", "sch_igs", "sch_sek1", "sch_alt", "kita"];
+const W5 = ["sm", "tr", "so", "pa", "no", "si", "ed"];
+const SCHOOL = ["kita", "sch_grund", "sch_sek1", "sch_gym", "sch_igs", "sch_alt"];
 const CHAINS = ["sm_rewe", "sm_aldi", "sm_lidl", "sm_netto", "sm_edeka", "sm_penny", "sm_norma", "sm_bio", "sm_large"];
 const TIMES = Array.from({ length: 17 }, (_, i) => { const m = 360 + 15 * i; return String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0"); });
 
@@ -39,11 +39,22 @@ function info(id, label, state, t) {
 }
 
 // four importance buttons instead of a 0-50 slider; level 0 on an optional category removes it
-function importance(id, label, state, w, set, t, hint = null) {
+function importance(id, label, state, w, set, t, hint = null, more = null) {
   const cur = levelOf(w ?? 0), i = info(id, label, state, t);
   return el("div", { class: "imp" }, el("div", { class: "imp-l" }, el("span", { text: label }), hint ? el("span", { class: "muted small", text: " · " + hint }) : null, i.btn), i.text,
     el("div", { class: "seg lvl", role: "group", "aria-label": label }, ...LEVELS.map((v, k) => el("button", {
-      text: t(`lvl_${k}`), "aria-pressed": String(cur === k), on: { click: () => set(v) } }))));
+      text: t(`lvl_${k}`), "aria-pressed": String(cur === k), on: { click: () => set(v) } }))), more);
+}
+
+// "choose exactly" part of a row, folded; the closed line already names the choice
+const openSub = new Set();
+function choice(id, title, keys, chosen, lang, onToggle, note, all = null) {
+  const names = chosen.filter(k => keys.includes(k)).map(k => catLabel({ key: k }, lang));
+  return el("details", { class: "sub", open: openSub.has(id), on: { toggle: e => { e.target.open ? openSub.add(id) : openSub.delete(id); } } },
+    el("summary", { text: `${title}: ${names.length ? names.join(", ") : all}` }),
+    el("div", { class: "chips" }, ...keys.map(k => el("label", {}, el("input", { type: "checkbox", checked: chosen.includes(k),
+      on: { change: e => onToggle(k, e.target.checked) } }), " " + catLabel({ key: k }, lang)))),
+    note ? el("p", { class: "note", text: note }) : null);
 }
 
 let fineOpen = false;
@@ -92,16 +103,19 @@ function fineBox(state, meta, t, edit, head) {
   const lang = state.lang;
   const fine = el("details", { class: "fine", open: fineOpen, on: { toggle: e => { fineOpen = e.target.open; } } }, el("summary", { text: t("fine") }));
   const fsec = (title, ...kids) => fine.append(el("section", {}, ...title, ...kids));
-  fine.append(...W5.map(k => importance(k, t(`c_${k}`), state, state.w[k], v => edit(s => { s.w[k] = v; }), t, k === "so" || k === "si" ? t(`c_${k}_hint`) : null)));
+  const toggle = (key, none, empty) => (k, on) => edit(s => {
+    const set = new Set(s[key].filter(x => x !== none));
+    on ? set.add(k) : set.delete(k);
+    s[key] = set.size ? [...set] : empty;
+  });
+  const more = {
+    sm: () => choice("sm", t("pickChains"), CHAINS, state.sm, lang, toggle("sm", "sm_any", ["sm_any"]), t("chainsHint"), t("chainsAll")),
+    ed: () => choice("ed", t("pickTypes"), SCHOOL, state.sch, lang, toggle("sch", null, [...DEFAULT.sch])),
+  };
+  const hint = { so: t("c_so_hint"), si: t("c_si_hint"), tr: t(`c_tr_hint_${state.mode}`) };
+  fine.append(...W5.map(k => importance(k, t(`c_${k}`), state, state.w[k], v => edit(s => { s.w[k] = v; }), t, hint[k] || null, more[k] ? more[k]() : null)));
   if (state.places.length) fine.append(importance("tp", t("c_tp"), state, state.w.tp, v => edit(s => { s.w.tp = v; }), t));
-  fsec(head(t("chains"), "chains"), el("div", { class: "chips" }, ...CHAINS.map(k => el("label", {},
-    el("input", { type: "checkbox", checked: state.sm.includes(k), on: { change: e => edit(s => {
-      const set = new Set(s.sm.filter(x => x !== "sm_any"));
-      e.target.checked ? set.add(k) : set.delete(k);
-      s.sm = set.size ? [...set] : ["sm_any"];
-    }) } }), " " + catLabel({ key: k }, lang)))), el("p", { class: "note", text: t("chainsHint") }));
   const catSet = k => v => edit(s => { if (v === 0) delete s.cats[k]; else s.cats[k] = v; });
-  fsec(head(t("schools")), ...SCHOOL.map(k => importance(`c:${k}`, catLabel({ key: k }, lang), state, state.cats[k], catSet(k), t)));
   const osm = meta.categories.filter(c => c.group === "osm");
   const pick = el("select", { "aria-label": t("addCat"), on: { change: e => {
     if (e.target.value) edit(s => { s.cats[e.target.value] = LEVELS[2]; });

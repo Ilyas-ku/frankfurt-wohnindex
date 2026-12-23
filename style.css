@@ -90,3 +90,5 @@ button.i[aria-expanded="true"] { background: var(--text); color: #111; }
 #topbox summary::before { content: "▸ "; color: var(--accent); } #topbox[open] summary::before { content: "▾ "; }
 #topbox[open] summary { margin-bottom: 6px; }
 #legend .sw.dash { background: none; border: 2px dashed #ff5c5c; box-sizing: border-box; }
+details.sub { margin: 5px 0 2px; font-size: 12px; } details.sub summary { cursor: pointer; color: var(--muted); }
+details.sub summary:hover { color: var(--text); } details.sub .chips { margin: 6px 0 2px; font-size: 13px; } details.sub .chips label { white-space: normal; }

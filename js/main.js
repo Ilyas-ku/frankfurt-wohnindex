@@ -279,11 +279,11 @@ function card(i) {
   const dsm = Math.min(...chains.map(k => (Number.isNaN(c[`d_${k}`][i]) ? Infinity : c[`d_${k}`][i])));
   h += row(`${t("c_sm")}: ${t("r_nearest")}`, fmtM(dsm === Infinity ? NaN : dsm));
   h += row(`${t("c_sm")}: ${t("r_in500")}`, fmtN(c.n500_sm_any[i]));
-  for (const k of Object.keys(state.cats)) {
+  for (const k of [...state.sch, ...Object.keys(state.cats)]) {
     const cat = meta.categories.find(x => x.key === k);
     if (cat) h += row(`${catLabel(cat, L_)}: ${t("r_nearest")}`, fmtM(c[`d_${k}`][i]));
   }
-  h += row(t("r_deps"), fmtN(c.deps[i], 1)) + row(t("r_ew30"), fmtN(c.ew30_pt[i])) + row(t("r_ew15b"), fmtN(c.ew15_bike[i])) + row(t("r_ew15c"), fmtN(c.ew15_car[i]));
+  h += row(t("r_deps"), fmtN(c.deps[i], 1)) + row(t("r_ew30"), fmtN(c.ew30_pt[i])) + row(t("r_ew15w"), fmtN(c.ew15_walk[i])) + row(t("r_ew15b"), fmtN(c.ew15_bike[i])) + row(t("r_ew15c"), fmtN(c.ew15_car[i]));
   h += row(t("r_green"), fmtM(c.d_green[i])) + row(t("r_greenha"), `${fmtN(c.green_ha[i], 1)} ha`);
   h += row(t("r_road"), `${fmtN(c.road_db[i])} / ${fmtN(c.road_db_max[i])} dB`);
   h += row(t("r_air"), Number.isNaN(c.air_db[i]) ? "< 55 dB" : `${fmtN(c.air_db[i])} dB`);

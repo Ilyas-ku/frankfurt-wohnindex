@@ -24,6 +24,11 @@ export function plainLine(id, i, cols, state, t, label, extras = {}) {
     const d = Math.min(...chains.map(k => (cols[`d_${k}`] && !Number.isNaN(cols[`d_${k}`][i]) ? cols[`d_${k}`][i] : Infinity)));
     return d === Infinity ? t("pl_sm_far") : t("pl_sm").replace("{d}", dist(d, L)).replace("{m}", walkMin(d));
   }
+  if (id === "tr" && state.mode && state.mode !== "pt") return t(`pl_tr_${state.mode}`).replace("{n}", n(Math.round(cols[`ew15_${state.mode}`][i] / 100) * 100));
+  if (id === "ed") return state.sch.map(k => {
+    const d = cols[`d_${k}`][i];
+    return `${label(`c:${k}`)}: ${Number.isNaN(d) ? t("pl_ed_far") : t("pl_ed").replace("{m}", walkMin(d))}`;
+  }).join("; ");
   if (id === "tr") return Number.isNaN(cols.deps[i]) ? t("pl_tr_none") : t("pl_tr").replace("{n}", n(cols.deps[i]));
   if (id === "so") return Number.isNaN(cols.sgb2[i]) ? t("noData") : t("pl_so").replace("{n}", n(cols.sgb2[i]));
   if (id === "pa") {
