@@ -94,6 +94,7 @@ export function render(root, getState, meta, t, onChange, opts) {
   const ov = el("label", {}, el("input", { type: "checkbox", checked: state.overlay, on: { change: e => edit(s => { s.overlay = e.target.checked; }) } }),
     " " + t("overlay"));
   sec(t("overlay"), ov, el("p", { class: "note", text: t("overlayNote") }),
+    state.overlay ? el("p", { class: "small", text: t("overlayPlans") }) : null,
     state.overlay ? (() => { const d = el("div", { class: "note" }); d.innerHTML = legendHtml(t); d.append(el("p", { text: t("overlayDisclaimer") })); return d; })() : null);
 
 }
